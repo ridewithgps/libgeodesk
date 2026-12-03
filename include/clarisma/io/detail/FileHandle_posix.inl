@@ -432,6 +432,13 @@ inline byte* FileHandle::map(uint64_t offset, uint64_t length, bool writable)
     {
         throw IOException();
     }
+    if (!writable)
+    {
+        // Read-only (query) access is random: turn off read-around, which
+        // would otherwise read up to read_ahead_kb (8 MiB on our RBD volumes)
+        // around every page fault. Advisory only; failure is harmless.
+        madvise(mappedAddress, length, MADV_RANDOM);
+    }
     return static_cast<byte*>(mappedAddress);
 }
 
